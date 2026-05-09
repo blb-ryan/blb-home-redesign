@@ -1,0 +1,1419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Brave Little Beast — Reimagined</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg: #0d0c0a;
+    --bg-2: #15130f;
+    --paper: #f6f1e7;
+    --ink: #e8e3d6;
+    --ink-2: rgba(232,227,214,.62);
+    --ink-3: rgba(232,227,214,.32);
+    --line: rgba(232,227,214,.10);
+    --accent: #ff6a3d;
+    --accent-soft: color-mix(in oklab, var(--accent) 28%, transparent);
+    --display: "Instrument Serif", "Times New Roman", serif;
+    --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    --gut: clamp(20px, 4vw, 56px);
+    --pad-y: clamp(72px, 10vw, 160px);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body{overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:default;padding:0}
+  ::selection{background:var(--accent);color:#0d0c0a}
+
+  /* Grain overlay */
+  .grain{
+    position:fixed;inset:0;pointer-events:none;z-index:9998;
+    opacity:var(--grain, .08);mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  /* Vignette spotlight that follows cursor */
+  .spotlight{
+    position:fixed;inset:0;pointer-events:none;z-index:1;
+    background: radial-gradient(420px 420px at var(--mx,50%) var(--my,30%), color-mix(in oklab, var(--accent) 18%, transparent), transparent 70%);
+    opacity:var(--spot, .9);
+    transition: background-color .4s ease;
+  }
+
+  .pad{padding-left:var(--gut);padding-right:var(--gut)}
+  .row{display:flex;gap:var(--gut)}
+  .col{display:flex;flex-direction:column}
+  .mono{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+  .rule{height:1px;background:var(--line);width:100%}
+  .vrule{width:1px;background:var(--line);align-self:stretch}
+
+  /* Top bar */
+  .topbar{
+    position:sticky;top:0;z-index:50;
+    display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:24px;
+    padding:14px var(--gut);
+    background: color-mix(in oklab, var(--bg) 75%, transparent);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    border-bottom:1px solid var(--line);
+  }
+  .wordmark{font-family:var(--display);font-style:italic;font-size:22px;letter-spacing:.01em;line-height:1;display:inline-flex;align-items:center;gap:10px}
+  .wordmark .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in oklab,var(--accent) 18%, transparent);transition:transform .2s}
+  .wordmark:hover .dot{transform:scale(1.4)}
+  .nav{display:flex;gap:22px;justify-content:center}
+  .nav a{font-size:13px;color:var(--ink-2);position:relative}
+  .nav a:hover{color:var(--ink)}
+  .nav a::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+  .nav a:hover::after{transform:scaleX(1)}
+  .cta{
+    font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    padding:10px 14px;border:1px solid var(--ink);border-radius:999px;
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--ink);color:var(--bg);
+    transition:transform .2s, background .2s;
+  }
+  .cta:hover{transform:translateY(-2px)}
+  .cta.ghost{background:transparent;color:var(--ink);border-color:var(--ink-3)}
+  .cta.ghost:hover{border-color:var(--ink);background:color-mix(in oklab,var(--ink) 6%, transparent)}
+  .cta .arr{display:inline-block;transition:transform .2s}
+  .cta:hover .arr{transform:translateX(3px)}
+
+  /* Status ticker */
+  .ticker{display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-2);justify-content:center}
+  .ticker .pip{width:6px;height:6px;border-radius:50%;background:#7ee787;box-shadow:0 0 8px #7ee787}
+  .ticker .div{opacity:.4}
+  .ticker b{color:var(--ink);font-weight:500}
+
+  /* HERO */
+  .hero{position:relative;padding:calc(var(--pad-y) * 1.1) var(--gut) calc(var(--pad-y) * .8);overflow:hidden}
+  .hero .eyebrow{display:flex;align-items:center;gap:14px;color:var(--ink-2);font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+  .hero .eyebrow .bar{width:42px;height:1px;background:var(--accent)}
+  .hero h1{
+    font-family:var(--display);font-weight:400;
+    font-size:clamp(72px, 14vw, 220px);
+    line-height:.92;letter-spacing:-.02em;
+    margin:24px 0 32px;
+    color:var(--ink);
+  }
+  .hero h1 .it{font-style:italic;color:var(--accent)}
+  .hero h1 .word{display:inline-block;will-change:transform;transition:transform .25s cubic-bezier(.2,.7,.2,1.4)}
+  .hero h1 .char{display:inline-block;will-change:transform;transition:transform .35s cubic-bezier(.2,.7,.2,1.4), color .35s}
+  .hero .blink{display:inline-block;width:.6ch;background:var(--accent);height:.85em;margin-left:.06em;vertical-align:-.05em;animation:blink 1.1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  .hero-row{display:grid;grid-template-columns:1.4fr 1fr;gap:var(--gut);align-items:end}
+  @media (max-width:780px){.hero-row{grid-template-columns:1fr}}
+  .hero-q{font-family:var(--display);font-size:clamp(22px, 2.6vw, 30px);line-height:1.25;color:var(--ink-2);max-width:46ch;font-style:italic}
+  .hero-actions{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+  .hero-meta{display:flex;gap:18px;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+
+  /* Magnetic gallery — floating thumbs at edges */
+  .float{position:absolute;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px -30px #000;}
+  .float .ph{width:100%;height:100%;display:block}
+  .float .lbl{position:absolute;left:8px;bottom:8px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.55);padding:4px 6px;border-radius:4px}
+  .float.f1{width:180px;height:120px;top:18%;right:5%;transform:rotate(4deg)}
+  .float.f2{width:140px;height:170px;top:55%;right:18%;transform:rotate(-6deg)}
+  .float.f3{width:160px;height:120px;top:8%;left:54%;transform:rotate(-3deg);display:none}
+  @media (min-width:1100px){.float.f3{display:block}}
+  @media (max-width:900px){.float{display:none}}
+
+  /* Section header */
+  .sect{padding:var(--pad-y) var(--gut);position:relative}
+  .sect.alt{background:var(--bg-2)}
+  .sect h2{font-family:var(--display);font-weight:400;font-size:clamp(40px, 6vw, 88px);line-height:1;letter-spacing:-.02em;margin:0}
+  .sect h2 em{font-style:italic;color:var(--accent)}
+  .sect .lede{font-size:clamp(17px,1.4vw,20px);color:var(--ink-2);max-width:54ch;margin-top:24px}
+
+  /* Pillars */
+  .pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:56px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  @media (max-width:820px){.pillars{grid-template-columns:1fr}}
+  .pillar{padding:36px 28px 32px;border-right:1px solid var(--line);position:relative;cursor:default;transition:background .3s}
+  .pillar:last-child{border-right:0}
+  @media (max-width:820px){.pillar{border-right:0;border-bottom:1px solid var(--line)}}
+  .pillar:hover{background:color-mix(in oklab,var(--accent) 7%, transparent)}
+  .pillar .num{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.16em}
+  .pillar h3{font-family:var(--display);font-style:italic;font-weight:400;font-size:38px;line-height:1;margin:18px 0 14px;letter-spacing:-.01em}
+  .pillar p{margin:0;color:var(--ink-2);font-size:15px}
+  .pillar p b{color:var(--ink);font-weight:500}
+
+  /* Facets */
+  .facets{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:48px}
+  @media (max-width:900px){.facets{grid-template-columns:1fr}}
+  .facet{
+    position:relative;border:1px solid var(--line);border-radius:18px;
+    padding:26px 26px 24px;background:linear-gradient(180deg, color-mix(in oklab,var(--ink) 4%, transparent), transparent);
+    overflow:hidden;transition:transform .35s ease, border-color .35s ease;
+    cursor:default;
+  }
+  .facet:hover{transform:translateY(-4px);border-color:color-mix(in oklab,var(--accent) 60%, var(--line))}
+  .facet .badge{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  .facet h4{font-family:var(--display);font-weight:400;font-size:32px;line-height:1.05;margin:14px 0 10px}
+  .facet p{margin:0 0 22px;color:var(--ink-2);font-size:14.5px}
+  .facet p b{color:var(--ink);font-weight:500}
+  .facet .more{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--ink-2);display:inline-flex;align-items:center;gap:8px}
+  .facet .more .arr{transition:transform .2s}
+  .facet:hover .more .arr{transform:translateX(4px);color:var(--accent)}
+  .facet .glyph{
+    position:absolute;right:-30px;bottom:-30px;width:160px;height:160px;border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, color-mix(in oklab,var(--accent) 38%, transparent), transparent 60%);
+    pointer-events:none;
+  }
+  .facet .glyph svg{width:100%;height:100%}
+
+  /* Work grid */
+  .work{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:48px}
+  @media (max-width:900px){.work{grid-template-columns:1fr}}
+  .case{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#1a1812;aspect-ratio: 4/3}
+  .case.tall{aspect-ratio: 3/4}
+  .case .img{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+  .case:hover .img{transform:scale(1.04)}
+  .case .scrim{position:absolute;inset:0;background:linear-gradient(180deg, transparent 40%, rgba(0,0,0,.78))}
+  .case .meta{position:absolute;left:22px;right:22px;bottom:20px;display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
+  .case h5{font-family:var(--display);font-weight:400;font-size:clamp(22px,2.4vw,32px);line-height:1.1;margin:0 0 6px;color:#fff}
+  .case .desc{color:rgba(255,255,255,.78);font-size:13.5px;max-width:38ch}
+  .case .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .case .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border:1px solid rgba(255,255,255,.35);border-radius:999px;color:#fff;background:rgba(0,0,0,.25)}
+  .case .corner{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;background:#fff;color:#0d0c0a;display:grid;place-items:center;transform:rotate(-25deg);transition:transform .3s}
+  .case:hover .corner{transform:rotate(0)}
+
+  /* Marquee */
+  .marquee{display:flex;gap:48px;align-items:center;overflow:hidden;white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 0;background:var(--bg-2)}
+  .marquee .track{display:inline-flex;gap:48px;animation:scroll var(--marquee-dur,38s) linear infinite}
+  .marquee.rev .track{animation-direction:reverse}
+  @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .marquee .item{font-family:var(--display);font-style:italic;font-size:42px;color:var(--ink-2);display:inline-flex;align-items:center;gap:32px}
+  .marquee .item .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:64px}
+  @media (max-width:820px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{padding:32px 24px;border-right:1px solid var(--line)}
+  .stat:last-child{border-right:0}
+  @media (max-width:820px){.stat:nth-child(2){border-right:0}}
+  .stat .k{font-family:var(--mono);font-size:10.5px;color:var(--ink-2);letter-spacing:.14em;text-transform:uppercase}
+  .stat .v{font-family:var(--display);font-weight:400;font-size:clamp(48px,6vw,84px);line-height:1;margin-top:14px;letter-spacing:-.02em}
+  .stat .v em{font-style:italic;color:var(--accent)}
+
+  /* Testimonials */
+  .quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:48px}
+  @media (max-width:900px){.quotes{grid-template-columns:1fr}}
+  .quote{border:1px solid var(--line);border-radius:18px;padding:24px;background:linear-gradient(180deg, color-mix(in oklab,var(--ink) 3%, transparent), transparent)}
+  .quote p{margin:0 0 22px;font-family:var(--display);font-size:22px;line-height:1.3;font-style:italic}
+  .quote .who{display:flex;align-items:center;gap:12px}
+  .quote .av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg, var(--accent), #ffb38a);display:grid;place-items:center;color:#0d0c0a;font-weight:600;font-size:13px;font-family:var(--sans)}
+  .quote .nm{font-size:13px}
+  .quote .nm small{display:block;color:var(--ink-3);font-size:11px;margin-top:2px}
+
+  /* CTA card */
+  .cta-card{
+    margin:var(--pad-y) var(--gut);
+    border-radius:24px;padding:clamp(48px,7vw,88px) clamp(32px,5vw,64px);
+    background:radial-gradient(120% 140% at 80% 20%, color-mix(in oklab, var(--accent) 35%, transparent), transparent 60%), linear-gradient(180deg, #1c1813, #110f0c);
+    border:1px solid var(--line);position:relative;overflow:hidden;
+  }
+  .cta-card h3{font-family:var(--display);font-weight:400;font-size:clamp(40px,6vw,80px);line-height:1;margin:0;letter-spacing:-.02em}
+  .cta-card h3 em{font-style:italic;color:var(--accent)}
+  .cta-card .row2{display:flex;gap:20px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-top:36px}
+  .cta-card p{color:var(--ink-2);max-width:46ch;margin:0}
+
+  /* Footer */
+  footer{padding:48px var(--gut) 32px;border-top:1px solid var(--line);display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:36px;color:var(--ink-2);font-size:13px}
+  @media (max-width:820px){footer{grid-template-columns:1fr}}
+  footer h6{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);margin:0 0 14px;font-weight:500}
+  footer ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+  footer .copy{grid-column:1/-1;display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:20px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+
+  /* Wireframe-ish image placeholders */
+  .ph-stripes{background:
+    repeating-linear-gradient(135deg, rgba(255,255,255,.06) 0 1px, transparent 1px 14px),
+    linear-gradient(135deg, #2b2620, #1d1a14);
+    width:100%;height:100%;display:grid;place-items:center;color:var(--ink-3);font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;text-align:center;padding:8px}
+
+  /* Density modes */
+  body.d-compact{--gut:clamp(16px,3vw,40px);--pad-y:clamp(48px,7vw,110px)}
+  body.d-spacious{--gut:clamp(28px,5.5vw,80px);--pad-y:clamp(96px,13vw,200px)}
+
+  /* Display-font swap */
+  body.f-bricolage{--display:"Bricolage Grotesque", system-ui, sans-serif}
+  body.f-bricolage h1, body.f-bricolage h2, body.f-bricolage h3, body.f-bricolage h4, body.f-bricolage h5, body.f-bricolage .wordmark, body.f-bricolage .quote p, body.f-bricolage .stat .v, body.f-bricolage .marquee .item{font-style:normal;letter-spacing:-.03em;font-weight:600}
+  body.f-bricolage h1 .it, body.f-bricolage h2 em, body.f-bricolage .stat .v em{font-style:italic;font-weight:500}
+  body.f-bricolage .hero-q{font-style:normal}
+  body.f-mono{--display:"JetBrains Mono", monospace}
+  body.f-mono h1, body.f-mono h2, body.f-mono h3, body.f-mono h4, body.f-mono h5{font-style:normal;letter-spacing:-.04em}
+
+  /* Background mode */
+  body.bg-inky{--bg:#080a10;--bg-2:#0e1118}
+  body.bg-cocoa{--bg:#13100c;--bg-2:#1c1812}
+  body.bg-jet{--bg:#0a0a0a;--bg-2:#141414}
+
+  /* Cursor magnetic word — used in hero */
+  .magnetic{display:inline-flex;flex-wrap:wrap;gap:.18em}
+
+  /* hide content while React mounts */
+  #root:empty::before{
+    content:"";display:block;height:100vh;
+  }
+
+  /* Local Tweaks opener — outside the design-tool host, the panel needs a way to open */
+  .tweaks-fab{
+    position:fixed;right:16px;bottom:16px;z-index:2147483645;
+    appearance:none;border:0;cursor:pointer;
+    width:44px;height:44px;border-radius:50%;
+    background:var(--ink);color:var(--bg);
+    box-shadow:0 8px 24px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.2);
+    display:grid;place-items:center;
+    transition:transform .2s ease;
+  }
+  .tweaks-fab:hover{transform:translateY(-2px) rotate(20deg)}
+  .tweaks-fab svg{width:20px;height:20px}
+</style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="spotlight" aria-hidden="true"></div>
+  <div id="root"></div>
+
+  <button class="tweaks-fab" type="button" aria-label="Toggle tweaks panel"
+          onclick="window.postMessage({type:'__local_toggle_tweaks'},'*')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="4" y1="6" x2="14" y2="6"/>
+      <circle cx="17" cy="6" r="2.2" fill="currentColor"/>
+      <line x1="20" y1="6" x2="20" y2="6"/>
+      <line x1="4" y1="12" x2="7" y2="12"/>
+      <circle cx="10" cy="12" r="2.2" fill="currentColor"/>
+      <line x1="13" y1="12" x2="20" y2="12"/>
+      <line x1="4" y1="18" x2="14" y2="18"/>
+      <circle cx="17" cy="18" r="2.2" fill="currentColor"/>
+      <line x1="20" y1="18" x2="20" y2="18"/>
+    </svg>
+  </button>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <script type="text/babel" data-presets="env,react">
+
+// tweaks-panel.jsx
+// Reusable Tweaks shell + form-control helpers.
+//
+// Owns the host protocol (listens for __activate_edit_mode / __deactivate_edit_mode,
+// posts __edit_mode_available / __edit_mode_set_keys / __edit_mode_dismissed) so
+// individual prototypes don't re-roll it. Ships a consistent set of controls so you
+// don't hand-draw <input type="range">, segmented radios, steppers, etc.
+//
+// Usage (in an HTML file that loads React + Babel):
+//
+//   const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+//     "primaryColor": "#D97757",
+//     "palette": ["#D97757", "#29261b", "#f6f4ef"],
+//     "fontSize": 16,
+//     "density": "regular",
+//     "dark": false
+//   }/*EDITMODE-END*/;
+//
+//   function App() {
+//     const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+//     return (
+//       <div style={{ fontSize: t.fontSize, color: t.primaryColor }}>
+//         Hello
+//         <TweaksPanel>
+//           <TweakSection label="Typography" />
+//           <TweakSlider label="Font size" value={t.fontSize} min={10} max={32} unit="px"
+//                        onChange={(v) => setTweak('fontSize', v)} />
+//           <TweakRadio  label="Density" value={t.density}
+//                        options={['compact', 'regular', 'comfy']}
+//                        onChange={(v) => setTweak('density', v)} />
+//           <TweakSection label="Theme" />
+//           <TweakColor  label="Primary" value={t.primaryColor}
+//                        options={['#D97757', '#2A6FDB', '#1F8A5B', '#7A5AE0']}
+//                        onChange={(v) => setTweak('primaryColor', v)} />
+//           <TweakColor  label="Palette" value={t.palette}
+//                        options={[['#D97757', '#29261b', '#f6f4ef'],
+//                                  ['#475569', '#0f172a', '#f1f5f9']]}
+//                        onChange={(v) => setTweak('palette', v)} />
+//           <TweakToggle label="Dark mode" value={t.dark}
+//                        onChange={(v) => setTweak('dark', v)} />
+//         </TweaksPanel>
+//       </div>
+//     );
+//   }
+//
+// ─────────────────────────────────────────────────────────────────────────────
+
+const __TWEAKS_STYLE = `
+  .twk-panel{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:280px;
+    max-height:calc(100vh - 32px);display:flex;flex-direction:column;
+    transform:scale(var(--dc-inv-zoom,1));transform-origin:bottom right;
+    background:rgba(250,249,247,.78);color:#29261b;
+    -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+    border:.5px solid rgba(255,255,255,.6);border-radius:14px;
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 40px rgba(0,0,0,.18);
+    font:11.5px/1.4 ui-sans-serif,system-ui,-apple-system,sans-serif;overflow:hidden}
+  .twk-hd{display:flex;align-items:center;justify-content:space-between;
+    padding:10px 8px 10px 14px;cursor:move;user-select:none}
+  .twk-hd b{font-size:12px;font-weight:600;letter-spacing:.01em}
+  .twk-x{appearance:none;border:0;background:transparent;color:rgba(41,38,27,.55);
+    width:22px;height:22px;border-radius:6px;cursor:default;font-size:13px;line-height:1}
+  .twk-x:hover{background:rgba(0,0,0,.06);color:#29261b}
+  .twk-body{padding:2px 14px 14px;display:flex;flex-direction:column;gap:10px;
+    overflow-y:auto;overflow-x:hidden;min-height:0;
+    scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.15) transparent}
+  .twk-body::-webkit-scrollbar{width:8px}
+  .twk-body::-webkit-scrollbar-track{background:transparent;margin:2px}
+  .twk-body::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:4px;
+    border:2px solid transparent;background-clip:content-box}
+  .twk-body::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.25);
+    border:2px solid transparent;background-clip:content-box}
+  .twk-row{display:flex;flex-direction:column;gap:5px}
+  .twk-row-h{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+  .twk-lbl{display:flex;justify-content:space-between;align-items:baseline;
+    color:rgba(41,38,27,.72)}
+  .twk-lbl>span:first-child{font-weight:500}
+  .twk-val{color:rgba(41,38,27,.5);font-variant-numeric:tabular-nums}
+
+  .twk-sect{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    color:rgba(41,38,27,.45);padding:10px 0 0}
+  .twk-sect:first-child{padding-top:0}
+
+  .twk-field{appearance:none;width:100%;height:26px;padding:0 8px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:7px;
+    background:rgba(255,255,255,.6);color:inherit;font:inherit;outline:none}
+  .twk-field:focus{border-color:rgba(0,0,0,.25);background:rgba(255,255,255,.85)}
+  select.twk-field{padding-right:22px;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='rgba(0,0,0,.5)' d='M0 0h10L5 6z'/></svg>");
+    background-repeat:no-repeat;background-position:right 8px center}
+
+  .twk-slider{appearance:none;-webkit-appearance:none;width:100%;height:4px;margin:6px 0;
+    border-radius:999px;background:rgba(0,0,0,.12);outline:none}
+  .twk-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+    width:14px;height:14px;border-radius:50%;background:#fff;
+    border:.5px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:default}
+  .twk-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;
+    background:#fff;border:.5px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:default}
+
+  .twk-seg{position:relative;display:flex;padding:2px;border-radius:8px;
+    background:rgba(0,0,0,.06);user-select:none}
+  .twk-seg-thumb{position:absolute;top:2px;bottom:2px;border-radius:6px;
+    background:rgba(255,255,255,.9);box-shadow:0 1px 2px rgba(0,0,0,.12);
+    transition:left .15s cubic-bezier(.3,.7,.4,1),width .15s}
+  .twk-seg.dragging .twk-seg-thumb{transition:none}
+  .twk-seg button{appearance:none;position:relative;z-index:1;flex:1;border:0;
+    background:transparent;color:inherit;font:inherit;font-weight:500;min-height:22px;
+    border-radius:6px;cursor:default;padding:4px 6px;line-height:1.2;
+    overflow-wrap:anywhere}
+
+  .twk-toggle{position:relative;width:32px;height:18px;border:0;border-radius:999px;
+    background:rgba(0,0,0,.15);transition:background .15s;cursor:default;padding:0}
+  .twk-toggle[data-on="1"]{background:#34c759}
+  .twk-toggle i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+  .twk-toggle[data-on="1"] i{transform:translateX(14px)}
+
+  .twk-num{display:flex;align-items:center;height:26px;padding:0 0 0 8px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:7px;background:rgba(255,255,255,.6)}
+  .twk-num-lbl{font-weight:500;color:rgba(41,38,27,.6);cursor:ew-resize;
+    user-select:none;padding-right:8px}
+  .twk-num input{flex:1;min-width:0;height:100%;border:0;background:transparent;
+    font:inherit;font-variant-numeric:tabular-nums;text-align:right;padding:0 8px 0 0;
+    outline:none;color:inherit;-moz-appearance:textfield}
+  .twk-num input::-webkit-inner-spin-button,.twk-num input::-webkit-outer-spin-button{
+    -webkit-appearance:none;margin:0}
+  .twk-num-unit{padding-right:8px;color:rgba(41,38,27,.45)}
+
+  .twk-btn{appearance:none;height:26px;padding:0 12px;border:0;border-radius:7px;
+    background:rgba(0,0,0,.78);color:#fff;font:inherit;font-weight:500;cursor:default}
+  .twk-btn:hover{background:rgba(0,0,0,.88)}
+  .twk-btn.secondary{background:rgba(0,0,0,.06);color:inherit}
+  .twk-btn.secondary:hover{background:rgba(0,0,0,.1)}
+
+  .twk-swatch{appearance:none;-webkit-appearance:none;width:56px;height:22px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:6px;padding:0;cursor:default;
+    background:transparent;flex-shrink:0}
+  .twk-swatch::-webkit-color-swatch-wrapper{padding:0}
+  .twk-swatch::-webkit-color-swatch{border:0;border-radius:5.5px}
+  .twk-swatch::-moz-color-swatch{border:0;border-radius:5.5px}
+
+  .twk-chips{display:flex;gap:6px}
+  .twk-chip{position:relative;appearance:none;flex:1;min-width:0;height:46px;
+    padding:0;border:0;border-radius:6px;overflow:hidden;cursor:default;
+    box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.06);
+    transition:transform .12s cubic-bezier(.3,.7,.4,1),box-shadow .12s}
+  .twk-chip:hover{transform:translateY(-1px);
+    box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.12)}
+  .twk-chip[data-on="1"]{box-shadow:0 0 0 1.5px rgba(0,0,0,.85),
+    0 2px 6px rgba(0,0,0,.15)}
+  .twk-chip>span{position:absolute;top:0;bottom:0;right:0;width:34%;
+    display:flex;flex-direction:column;box-shadow:-1px 0 0 rgba(0,0,0,.1)}
+  .twk-chip>span>i{flex:1;box-shadow:0 -1px 0 rgba(0,0,0,.1)}
+  .twk-chip>span>i:first-child{box-shadow:none}
+  .twk-chip svg{position:absolute;top:6px;left:6px;width:13px;height:13px;
+    filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+`;
+
+// ── useTweaks ───────────────────────────────────────────────────────────────
+// Single source of truth for tweak values. setTweak persists via the host
+// (__edit_mode_set_keys → host rewrites the EDITMODE block on disk).
+function useTweaks(defaults) {
+  const [values, setValues] = React.useState(defaults);
+  // Accepts either setTweak('key', value) or setTweak({ key: value, ... }) so a
+  // useState-style call doesn't write a "[object Object]" key into the persisted
+  // JSON block.
+  const setTweak = React.useCallback((keyOrEdits, val) => {
+    const edits = typeof keyOrEdits === 'object' && keyOrEdits !== null
+      ? keyOrEdits : { [keyOrEdits]: val };
+    setValues((prev) => ({ ...prev, ...edits }));
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits }, '*');
+    // Same-window signal so in-page listeners (deck-stage rail thumbnails)
+    // can react — the parent message only reaches the host, not peers.
+    window.dispatchEvent(new CustomEvent('tweakchange', { detail: edits }));
+  }, []);
+  return [values, setTweak];
+}
+
+// ── TweaksPanel ─────────────────────────────────────────────────────────────
+// Floating shell. Registers the protocol listener BEFORE announcing
+// availability — if the announce ran first, the host's activate could land
+// before our handler exists and the toolbar toggle would silently no-op.
+// The close button posts __edit_mode_dismissed so the host's toolbar toggle
+// flips off in lockstep; the host echoes __deactivate_edit_mode back which
+// is what actually hides the panel.
+function TweaksPanel({ title = 'Tweaks', noDeckControls = false, children }) {
+  const [open, setOpen] = React.useState(false);
+  const dragRef = React.useRef(null);
+  // Auto-inject a rail toggle when a <deck-stage> is on the page. The
+  // toggle drives the deck's per-viewer _railVisible via window message;
+  // state is mirrored from the same localStorage key the deck reads so
+  // the control reflects reality across reloads. The mechanism is the
+  // message — authors who want custom placement can post it directly
+  // and pass noDeckControls to suppress this one.
+  const hasDeckStage = React.useMemo(
+    () => typeof document !== 'undefined' && !!document.querySelector('deck-stage'),
+    [],
+  );
+  // Hide the toggle until the host has actually enabled the rail (the
+  // __omelette_rail_enabled window message, posted only when the
+  // omelette_deck_rail_enabled flag is on for this user). The initial read
+  // covers TweaksPanel mounting after the message already arrived; the
+  // listener covers the common case of mounting first.
+  const [railEnabled, setRailEnabled] = React.useState(
+    () => hasDeckStage && !!document.querySelector('deck-stage')?._railEnabled,
+  );
+  React.useEffect(() => {
+    if (!hasDeckStage || railEnabled) return undefined;
+    const onMsg = (e) => {
+      if (e.data && e.data.type === '__omelette_rail_enabled') setRailEnabled(true);
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, [hasDeckStage, railEnabled]);
+  const [railVisible, setRailVisible] = React.useState(() => {
+    try { return localStorage.getItem('deck-stage.railVisible') !== '0'; } catch (e) { return true; }
+  });
+  const toggleRail = (on) => {
+    setRailVisible(on);
+    window.postMessage({ type: '__deck_rail_visible', on }, '*');
+  };
+  const offsetRef = React.useRef({ x: 16, y: 16 });
+  const PAD = 16;
+
+  const clampToViewport = React.useCallback(() => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const maxRight = Math.max(PAD, window.innerWidth - w - PAD);
+    const maxBottom = Math.max(PAD, window.innerHeight - h - PAD);
+    offsetRef.current = {
+      x: Math.min(maxRight, Math.max(PAD, offsetRef.current.x)),
+      y: Math.min(maxBottom, Math.max(PAD, offsetRef.current.y)),
+    };
+    panel.style.right = offsetRef.current.x + 'px';
+    panel.style.bottom = offsetRef.current.y + 'px';
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) return;
+    clampToViewport();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', clampToViewport);
+      return () => window.removeEventListener('resize', clampToViewport);
+    }
+    const ro = new ResizeObserver(clampToViewport);
+    ro.observe(document.documentElement);
+    return () => ro.disconnect();
+  }, [open, clampToViewport]);
+
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      const t = e?.data?.type;
+      if (t === '__activate_edit_mode') setOpen(true);
+      else if (t === '__deactivate_edit_mode') setOpen(false);
+      else if (t === '__local_toggle_tweaks') setOpen((o) => !o);
+    };
+    window.addEventListener('message', onMsg);
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    }
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const dismiss = () => {
+    setOpen(false);
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*');
+    }
+  };
+
+  const onDragStart = (e) => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const r = panel.getBoundingClientRect();
+    const sx = e.clientX, sy = e.clientY;
+    const startRight = window.innerWidth - r.right;
+    const startBottom = window.innerHeight - r.bottom;
+    const move = (ev) => {
+      offsetRef.current = {
+        x: startRight - (ev.clientX - sx),
+        y: startBottom - (ev.clientY - sy),
+      };
+      clampToViewport();
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+
+  if (!open) return null;
+  return (
+    <>
+      <style>{__TWEAKS_STYLE}</style>
+      <div ref={dragRef} className="twk-panel" data-noncommentable=""
+           style={{ right: offsetRef.current.x, bottom: offsetRef.current.y }}>
+        <div className="twk-hd" onMouseDown={onDragStart}>
+          <b>{title}</b>
+          <button className="twk-x" aria-label="Close tweaks"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={dismiss}>✕</button>
+        </div>
+        <div className="twk-body">
+          {children}
+          {hasDeckStage && railEnabled && !noDeckControls && (
+            <TweakSection label="Deck">
+              <TweakToggle label="Thumbnail rail" value={railVisible} onChange={toggleRail} />
+            </TweakSection>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ── Layout helpers ──────────────────────────────────────────────────────────
+
+function TweakSection({ label, children }) {
+  return (
+    <>
+      <div className="twk-sect">{label}</div>
+      {children}
+    </>
+  );
+}
+
+function TweakRow({ label, value, children, inline = false }) {
+  return (
+    <div className={inline ? 'twk-row twk-row-h' : 'twk-row'}>
+      <div className="twk-lbl">
+        <span>{label}</span>
+        {value != null && <span className="twk-val">{value}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+// ── Controls ────────────────────────────────────────────────────────────────
+
+function TweakSlider({ label, value, min = 0, max = 100, step = 1, unit = '', onChange }) {
+  return (
+    <TweakRow label={label} value={`${value}${unit}`}>
+      <input type="range" className="twk-slider" min={min} max={max} step={step}
+             value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </TweakRow>
+  );
+}
+
+function TweakToggle({ label, value, onChange }) {
+  return (
+    <div className="twk-row twk-row-h">
+      <div className="twk-lbl"><span>{label}</span></div>
+      <button type="button" className="twk-toggle" data-on={value ? '1' : '0'}
+              role="switch" aria-checked={!!value}
+              onClick={() => onChange(!value)}><i /></button>
+    </div>
+  );
+}
+
+function TweakRadio({ label, value, options, onChange }) {
+  const trackRef = React.useRef(null);
+  const [dragging, setDragging] = React.useState(false);
+  // The active value is read by pointer-move handlers attached for the lifetime
+  // of a drag — ref it so a stale closure doesn't fire onChange for every move.
+  const valueRef = React.useRef(value);
+  valueRef.current = value;
+
+  // Segments wrap mid-word once per-segment width runs out. The track is
+  // ~248px (280 panel − 28 body pad − 4 seg pad), each button loses 12px
+  // to its own padding, and 11.5px system-ui averages ~6.3px/char — so 2
+  // options fit ~16 chars each, 3 fit ~10. Past that (or >3 options), fall
+  // back to a dropdown rather than wrap.
+  const labelLen = (o) => String(typeof o === 'object' ? o.label : o).length;
+  const maxLen = options.reduce((m, o) => Math.max(m, labelLen(o)), 0);
+  const fitsAsSegments = maxLen <= ({ 2: 16, 3: 10 }[options.length] ?? 0);
+  if (!fitsAsSegments) {
+    // <select> emits strings — map back to the original option value so the
+    // fallback stays type-preserving (numbers, booleans) like the segment path.
+    const resolve = (s) => {
+      const m = options.find((o) => String(typeof o === 'object' ? o.value : o) === s);
+      return m === undefined ? s : typeof m === 'object' ? m.value : m;
+    };
+    return <TweakSelect label={label} value={value} options={options}
+                        onChange={(s) => onChange(resolve(s))} />;
+  }
+  const opts = options.map((o) => (typeof o === 'object' ? o : { value: o, label: o }));
+  const idx = Math.max(0, opts.findIndex((o) => o.value === value));
+  const n = opts.length;
+
+  const segAt = (clientX) => {
+    const r = trackRef.current.getBoundingClientRect();
+    const inner = r.width - 4;
+    const i = Math.floor(((clientX - r.left - 2) / inner) * n);
+    return opts[Math.max(0, Math.min(n - 1, i))].value;
+  };
+
+  const onPointerDown = (e) => {
+    setDragging(true);
+    const v0 = segAt(e.clientX);
+    if (v0 !== valueRef.current) onChange(v0);
+    const move = (ev) => {
+      if (!trackRef.current) return;
+      const v = segAt(ev.clientX);
+      if (v !== valueRef.current) onChange(v);
+    };
+    const up = () => {
+      setDragging(false);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  return (
+    <TweakRow label={label}>
+      <div ref={trackRef} role="radiogroup" onPointerDown={onPointerDown}
+           className={dragging ? 'twk-seg dragging' : 'twk-seg'}>
+        <div className="twk-seg-thumb"
+             style={{ left: `calc(2px + ${idx} * (100% - 4px) / ${n})`,
+                      width: `calc((100% - 4px) / ${n})` }} />
+        {opts.map((o) => (
+          <button key={o.value} type="button" role="radio" aria-checked={o.value === value}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </TweakRow>
+  );
+}
+
+function TweakSelect({ label, value, options, onChange }) {
+  return (
+    <TweakRow label={label}>
+      <select className="twk-field" value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => {
+          const v = typeof o === 'object' ? o.value : o;
+          const l = typeof o === 'object' ? o.label : o;
+          return <option key={v} value={v}>{l}</option>;
+        })}
+      </select>
+    </TweakRow>
+  );
+}
+
+function TweakText({ label, value, placeholder, onChange }) {
+  return (
+    <TweakRow label={label}>
+      <input className="twk-field" type="text" value={value} placeholder={placeholder}
+             onChange={(e) => onChange(e.target.value)} />
+    </TweakRow>
+  );
+}
+
+function TweakNumber({ label, value, min, max, step = 1, unit = '', onChange }) {
+  const clamp = (n) => {
+    if (min != null && n < min) return min;
+    if (max != null && n > max) return max;
+    return n;
+  };
+  const startRef = React.useRef({ x: 0, val: 0 });
+  const onScrubStart = (e) => {
+    e.preventDefault();
+    startRef.current = { x: e.clientX, val: value };
+    const decimals = (String(step).split('.')[1] || '').length;
+    const move = (ev) => {
+      const dx = ev.clientX - startRef.current.x;
+      const raw = startRef.current.val + dx * step;
+      const snapped = Math.round(raw / step) * step;
+      onChange(clamp(Number(snapped.toFixed(decimals))));
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  return (
+    <div className="twk-num">
+      <span className="twk-num-lbl" onPointerDown={onScrubStart}>{label}</span>
+      <input type="number" value={value} min={min} max={max} step={step}
+             onChange={(e) => onChange(clamp(Number(e.target.value)))} />
+      {unit && <span className="twk-num-unit">{unit}</span>}
+    </div>
+  );
+}
+
+// Relative-luminance contrast pick — checkmarks drawn over a swatch need to
+// read on both #111 and #fafafa without per-option configuration. Hex input
+// only (#rgb / #rrggbb); named or rgb()/hsl() colors fall through to "light".
+function __twkIsLight(hex) {
+  const h = String(hex).replace('#', '');
+  const x = h.length === 3 ? h.replace(/./g, (c) => c + c) : h.padEnd(6, '0');
+  const n = parseInt(x.slice(0, 6), 16);
+  if (Number.isNaN(n)) return true;
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return r * 299 + g * 587 + b * 114 > 148000;
+}
+
+const __TwkCheck = ({ light }) => (
+  <svg viewBox="0 0 14 14" aria-hidden="true">
+    <path d="M3 7.2 5.8 10 11 4.2" fill="none" strokeWidth="2.2"
+          strokeLinecap="round" strokeLinejoin="round"
+          stroke={light ? 'rgba(0,0,0,.78)' : '#fff'} />
+  </svg>
+);
+
+// TweakColor — curated color/palette picker. Each option is either a single
+// hex string or an array of 1-5 hex strings; the card adapts — a lone color
+// renders solid, a palette renders colors[0] as the hero (left ~2/3) with the
+// rest stacked in a sharp column on the right. onChange emits the
+// option in the shape it was passed (string stays string, array stays array).
+// Without options it falls back to the native color input for back-compat.
+function TweakColor({ label, value, options, onChange }) {
+  if (!options || !options.length) {
+    return (
+      <div className="twk-row twk-row-h">
+        <div className="twk-lbl"><span>{label}</span></div>
+        <input type="color" className="twk-swatch" value={value}
+               onChange={(e) => onChange(e.target.value)} />
+      </div>
+    );
+  }
+  // Native <input type=color> emits lowercase hex per the HTML spec, so
+  // compare case-insensitively. String() guards JSON.stringify(undefined),
+  // which returns the primitive undefined (no .toLowerCase).
+  const key = (o) => String(JSON.stringify(o)).toLowerCase();
+  const cur = key(value);
+  return (
+    <TweakRow label={label}>
+      <div className="twk-chips" role="radiogroup">
+        {options.map((o, i) => {
+          const colors = Array.isArray(o) ? o : [o];
+          const [hero, ...rest] = colors;
+          const sup = rest.slice(0, 4);
+          const on = key(o) === cur;
+          return (
+            <button key={i} type="button" className="twk-chip" role="radio"
+                    aria-checked={on} data-on={on ? '1' : '0'}
+                    aria-label={colors.join(', ')} title={colors.join(' · ')}
+                    style={{ background: hero }}
+                    onClick={() => onChange(o)}>
+              {sup.length > 0 && (
+                <span>
+                  {sup.map((c, j) => <i key={j} style={{ background: c }} />)}
+                </span>
+              )}
+              {on && <__TwkCheck light={__twkIsLight(hero)} />}
+            </button>
+          );
+        })}
+      </div>
+    </TweakRow>
+  );
+}
+
+function TweakButton({ label, onClick, secondary = false }) {
+  return (
+    <button type="button" className={secondary ? 'twk-btn secondary' : 'twk-btn'}
+            onClick={onClick}>{label}</button>
+  );
+}
+
+Object.assign(window, {
+  useTweaks, TweaksPanel, TweakSection, TweakRow,
+  TweakSlider, TweakToggle, TweakRadio, TweakSelect,
+  TweakText, TweakNumber, TweakColor, TweakButton,
+});
+
+</script>
+<script type="text/babel" data-presets="env,react">
+// parts.jsx — section components for the BLB reimagining
+const { useEffect, useRef, useState, useMemo } = React;
+
+// ─── Status ticker (preserves real-site charm: now playing / weather / time) ─
+function StatusTicker({ accent }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const tz = "America/New_York";
+  const hh = now.toLocaleTimeString("en-US", { timeZone: tz, hour12: false });
+  return (
+    <div className="ticker">
+      <span className="pip" />
+      <span>Now playing <b>Bossa Nova ft. The Bear</b></span>
+      <span className="div">//</span>
+      <span>Feels like <b>67°F</b></span>
+      <span className="div">//</span>
+      <span>Columbus, OH <b>{hh} EST</b></span>
+    </div>
+  );
+}
+
+// ─── Wordmark with winking O ────────────────────────────────────────────────
+function Wordmark() {
+  const [wink, setWink] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const loop = () => {
+      const wait = 2200 + Math.random() * 3500;
+      setTimeout(() => {
+        if (!alive) return;
+        setWink(true);
+        setTimeout(() => { setWink(false); loop(); }, 220);
+      }, wait);
+    };
+    loop();
+    return () => { alive = false; };
+  }, []);
+  return (
+    <a className="wordmark" href="#top">
+      <span className="dot" style={{ transform: wink ? "scaleY(.15)" : "scaleY(1)" }} />
+      <span>Brave Little Beast</span>
+    </a>
+  );
+}
+
+// ─── Topbar ─────────────────────────────────────────────────────────────────
+function TopBar() {
+  return (
+    <header className="topbar" id="top">
+      <Wordmark />
+      <nav className="nav" aria-label="primary">
+        <a href="#work">Work</a>
+        <a href="#facets">Services</a>
+        <a href="#about">About</a>
+        <a href="#blog">Blog</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <a className="cta" href="#contact">Get in touch <span className="arr">→</span></a>
+    </header>
+  );
+}
+
+// ─── Hero with magnetic word effect on cursor proximity ─────────────────────
+function MagneticWord({ text, strength = 14 }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const chars = el.querySelectorAll(".char");
+    const onMove = (e) => {
+      const rect = el.getBoundingClientRect();
+      const cx = e.clientX, cy = e.clientY;
+      chars.forEach((c) => {
+        const r = c.getBoundingClientRect();
+        const dx = cx - (r.left + r.width / 2);
+        const dy = cy - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy);
+        const max = 220;
+        if (d < max) {
+          const f = (1 - d / max) * strength;
+          c.style.transform = `translate(${(dx / d) * f}px, ${(dy / d) * f}px)`;
+        } else {
+          c.style.transform = "translate(0,0)";
+        }
+      });
+    };
+    const onLeave = () => chars.forEach((c) => (c.style.transform = "translate(0,0)"));
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseleave", onLeave);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseleave", onLeave);
+    };
+  }, [strength, text]);
+  return (
+    <span ref={ref} className="magnetic">
+      {text.split(" ").map((w, i) => (
+        <span key={i} className="word">
+          {w.split("").map((c, j) => (
+            <span key={j} className="char">{c}</span>
+          ))}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function Hero({ headlineMode, magnetism }) {
+  return (
+    <section className="hero">
+      <div className="eyebrow"><span className="bar" /> A branding agency · Columbus, OH · est. 2016</div>
+      <h1>
+        {headlineMode === "magnetic" ? (
+          <>
+            We build <span className="it">magnetic</span><br />
+            <MagneticWord text="brands." strength={magnetism} />
+          </>
+        ) : headlineMode === "loud" ? (
+          <>
+            WE&nbsp;BUILD<br />
+            <span className="it">MAGNETIC</span><br />
+            BRANDS<span className="blink" />
+          </>
+        ) : (
+          <>
+            We build <span className="it">magnetic</span><br />brands.
+          </>
+        )}
+      </h1>
+      <div className="hero-row">
+        <p className="hero-q">Is your brand attracting the right buyers — or just decorating the room?</p>
+        <div className="hero-actions">
+          <a className="cta" href="#work">View our Work <span className="arr">→</span></a>
+          <a className="cta ghost" href="#contact">Start a project <span className="arr">↗</span></a>
+          <div className="hero-meta">
+            <span>03 Disciplines</span><span>·</span><span>250+ Brands</span><span>·</span><span>35+ yrs combined</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Floating thumbnails */}
+      <div className="float f1"><div className="ph" style={{width:"100%",height:"100%",backgroundImage:"url('https://cdn.prod.website-files.com/657b2b9c4170f085ca50d143/65e9f2f8ce6436ae2a18487b_loud.jpg')",backgroundSize:"cover",backgroundPosition:"center"}}/><span className="lbl">LOUD · Web</span></div>
+      <div className="float f2"><div className="ph" style={{width:"100%",height:"100%",backgroundImage:"url('https://cdn.prod.website-files.com/657b2b9c4170f085ca50d143/65e9f2f709cca403d00db5ec_bloom.jpg')",backgroundSize:"cover",backgroundPosition:"center"}}/><span className="lbl">Bloom · Pins</span></div>
+      <div className="float f3"><div className="ph" style={{width:"100%",height:"100%",backgroundImage:"url('https://cdn.prod.website-files.com/657b2b9c4170f085ca50d143/65e9f2f738da1ab79e8d23fb_sky.jpg')",backgroundSize:"cover",backgroundPosition:"center"}}/><span className="lbl">SKYCATCHFIRE · Mobile</span></div>
+    </section>
+  );
+}
+
+// ─── Pillars ────────────────────────────────────────────────────────────────
+function Pillars() {
+  const items = [
+    { n: "01", t: "Revenue-minded", body: <>Agency partners must focus on <b>fueling your revenue engine</b>, not just creating meaningless decoration.</> },
+    { n: "02", t: "Service-based", body: <>Service brands need specialized guidance to position their <b>intangible offerings</b> as must-haves for buyers.</> },
+    { n: "03", t: "Buyer-centric", body: <>Buyer-centric brands quickly become <b>emotional favorites</b> by leveraging value — not price.</> },
+  ];
+  return (
+    <section className="sect">
+      <div className="row" style={{ alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 24 }}>
+        <h2>Your brand should be<br />more than <em>expensive decoration.</em></h2>
+        <a className="cta ghost" href="#about">Meet the team <span className="arr">→</span></a>
+      </div>
+      <p className="lede">Our measurable, revenue-minded approach transforms your service-based organization into a buyer-centric brand that&apos;s magnetic to its audience.</p>
+      <div className="pillars">
+        {items.map((it, i) => (
+          <div className="pillar" key={i}>
+            <div className="num">{it.n}</div>
+            <h3>{it.t}.</h3>
+            <p>{it.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ─── Facets ─────────────────────────────────────────────────────────────────
+function FacetGlyph({ kind }) {
+  // tiny abstract glyphs (allowed: simple shapes)
+  if (kind === "core") return (
+    <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1">
+      <circle cx="50" cy="50" r="30" />
+      <circle cx="50" cy="50" r="20" />
+      <circle cx="50" cy="50" r="10" />
+      <circle cx="50" cy="50" r="3" fill="currentColor" />
+    </svg>
+  );
+  if (kind === "verbal") return (
+    <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1">
+      {Array.from({ length: 7 }).map((_, i) => (
+        <line key={i} x1="20" y1={26 + i * 7} x2={80 - (i % 3) * 8} y2={26 + i * 7} />
+      ))}
+    </svg>
+  );
+  return (
+    <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1">
+      <rect x="22" y="22" width="56" height="56" />
+      <circle cx="50" cy="50" r="28" />
+      <path d="M22 22 L78 78 M78 22 L22 78" />
+    </svg>
+  );
+}
+
+function Facets() {
+  const items = [
+    { k: "core", badge: "Core Identity", t: "Brand heart.", body: <>Defines the <b>depth and direction</b> behind everything — purpose, meaning, and a buyer at the center.</> },
+    { k: "verbal", badge: "Verbal Identity", t: "Brand voice.", body: <>Shapes the <b>personality and expression</b> — how the brand speaks to (and bonds with) its always-buyers.</> },
+    { k: "visual", badge: "Visual Identity", t: "Brand style.", body: <>Creates a <b>look and feel</b> that&apos;s magnetic on first glance and unforgettable on the tenth.</> },
+  ];
+  return (
+    <section className="sect alt" id="facets">
+      <div className="mono">// Three facets of identity</div>
+      <h2 style={{ marginTop: 14 }}>The facets of a<br /><em>brand identity.</em></h2>
+      <p className="lede">Like people, the best brands aren&apos;t one-dimensional. They have depth, voice, style. We shape every facet so the whole thing feels like a real, living being.</p>
+      <div className="facets">
+        {items.map((it) => (
+          <div className="facet" key={it.k} style={{ color: "var(--ink)" }}>
+            <div className="badge">{it.badge}</div>
+            <h4>{it.t}</h4>
+            <p>{it.body}</p>
+            <a className="more" href="#"><span>Learn more</span> <span className="arr">→</span></a>
+            <div className="glyph" style={{ color: "var(--accent)" }}><FacetGlyph kind={it.k} /></div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ─── Work / Case studies ─────────────────────────────────────────────────────
+function Work() {
+  const cases = [
+    { id: "spa", n: "Spa Medicca", desc: "Elevating one of the largest cosmetic practices in the U.S.", tags: ["Core","Verbal","Visual"], img: "https://cdn.prod.website-files.com/659ec6cb4a20c7eaa32a3723/67f6b2d72a367311142ce097_BLB%20Spa%20Medicca%20Featured%20Image%201050x1050.jpeg" },
+    { id: "cap", n: "Capital Industrial", desc: "Positioning a material handling crew as the most trusted name in the industry.", tags: ["Core","Verbal","Visual"], tall:true, img: "https://cdn.prod.website-files.com/659ec6cb4a20c7eaa32a3723/67fe529adc60ba0cc42127d1_Featured%20Image%201080x1450.jpg" },
+    { id: "qua", n: "Quantinno", desc: "Breathing new life into an innovative investment advisory firm.", tags: ["Verbal","Visual"], img: "https://cdn.prod.website-files.com/659ec6cb4a20c7eaa32a3723/661e743f2fb90f2295769053_Thumbnail.jpg" },
+    { id: "crs", n: "Capital Rack & Shelving", desc: "Mid-century work ethic, channeled into a modern rack & shelving brand.", tags: ["Core","Verbal","Visual"], img: "https://cdn.prod.website-files.com/659ec6cb4a20c7eaa32a3723/69fcdd622f7a122a0ccb63ba_CRS%20Patch.jpg" },
+  ];
+  return (
+    <section className="sect" id="work">
+      <div className="row" style={{ alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 20 }}>
+        <div>
+          <div className="mono">// Recent work</div>
+          <h2 style={{ marginTop: 14 }}>Brands we&apos;ve <em>brought to life.</em></h2>
+        </div>
+        <a className="cta ghost" href="#">View all work <span className="arr">→</span></a>
+      </div>
+      <div className="work">
+        {cases.map((c, i) => (
+          <a className={"case" + (c.tall ? " tall" : "")} key={c.id} href="#" style={{ gridColumn: i === 1 ? "2/3" : i === 0 ? "1/2" : undefined, gridRow: i === 1 ? "1/3" : undefined }}>
+            <div className="img" style={{ backgroundImage: `url('${c.img}')` }} />
+            <div className="scrim" />
+            <span className="corner">↗</span>
+            <div className="meta">
+              <div>
+                <h5>{c.n}</h5>
+                <div className="desc">{c.desc}</div>
+              </div>
+              <div className="tags">{c.tags.map(t => <span className="tag" key={t}>{t}</span>)}</div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ─── Marquee of brand promises ──────────────────────────────────────────────
+function Marquee() {
+  const phrases = ["Magnetic, not loud.", "All heart, no ego.", "Revenue-minded.", "Buyer-centric.", "Built to be felt.", "Service-grade strategy."];
+  const items = phrases.concat(phrases).map((p, i) => (
+    <span className="item" key={i}><span className="dot" /> {p}</span>
+  ));
+  return (
+    <div className="marquee" aria-hidden="true">
+      <div className="track">{items}</div>
+    </div>
+  );
+}
+
+// ─── About + stats ──────────────────────────────────────────────────────────
+function About() {
+  const stats = [
+    { k: "Year founded", v: "2016" },
+    { k: "Happy clients", v: <>250<em>+</em></> },
+    { k: "Full-time team", v: "04" },
+    { k: "Combined years", v: <>35<em>+</em></> },
+  ];
+  return (
+    <section className="sect" id="about">
+      <div className="mono">// About BLB</div>
+      <div className="row" style={{ alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 24, marginTop: 14 }}>
+        <h2>We&apos;re all <em>heart.</em><br />No ego.</h2>
+        <p className="lede" style={{ margin: 0 }}>Exceptional work, no fluff. Our approach is guided yet conversational. We do our best when you&apos;re doing yours — and you&apos;re energized by what it does for your buyers.</p>
+      </div>
+      <div className="stats">
+        {stats.map((s, i) => (
+          <div className="stat" key={i}>
+            <div className="k">{s.k}</div>
+            <div className="v">{s.v}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ─── Testimonials ───────────────────────────────────────────────────────────
+function Quotes() {
+  const qs = [
+    { q: "If you're looking for a team that cares deeply about your success, stop looking. You've found Brave Little Beast.", n: "Ryan Schmidt", r: "Founder, SKYCATCHFIRE", i: "RS" },
+    { q: "A master class on authenticity and aligning your values to your actions.", n: "Tad Herrington", r: "Owner, AdviceGuide", i: "TH" },
+    { q: "I have never met someone who worked with this team and didn't walk away astounded at the precision and personalization of the process.", n: "Daniel Juday", r: "Owner, Space Creator", i: "DJ" },
+  ];
+  return (
+    <section className="sect alt">
+      <div className="mono">// What clients say</div>
+      <h2 style={{ marginTop: 14 }}>Quiet receipts.<br /><em>Loud results.</em></h2>
+      <div className="quotes">
+        {qs.map((q, i) => (
+          <figure className="quote" key={i}>
+            <p>&ldquo;{q.q}&rdquo;</p>
+            <figcaption className="who">
+              <div className="av">{q.i}</div>
+              <div className="nm">{q.n}<small>{q.r}</small></div>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ─── CTA ────────────────────────────────────────────────────────────────────
+function CTA() {
+  return (
+    <section className="cta-card" id="contact">
+      <div className="mono" style={{ color: "var(--accent)" }}>// Start a project</div>
+      <h3 style={{ marginTop: 14 }}>Think we might be a <em>good fit?</em><br />Let&apos;s start with a conversation.</h3>
+      <div className="row2">
+        <p>Tell us about your business, your buyers, and the brand you wish you had. We&apos;ll tell you what we&apos;d do about it — no pretense, no fluff.</p>
+        <a className="cta" href="#">Get in touch <span className="arr">→</span></a>
+      </div>
+    </section>
+  );
+}
+
+// ─── Footer ─────────────────────────────────────────────────────────────────
+function Footer() {
+  return (
+    <footer>
+      <div>
+        <div className="wordmark" style={{ marginBottom: 16 }}>
+          <span className="dot" /><span>Brave Little Beast</span>
+        </div>
+        <p style={{ maxWidth: "38ch", margin: 0, color: "var(--ink-2)" }}>A branding agency in Columbus, OH — building magnetic brands for service-based businesses.</p>
+      </div>
+      <div>
+        <h6>Sitemap</h6>
+        <ul>
+          <li><a href="#">Services</a></li>
+          <li><a href="#">Work</a></li>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Hosting</a></li>
+        </ul>
+      </div>
+      <div>
+        <h6>Connect</h6>
+        <ul>
+          <li><a href="#">Contact</a></li>
+          <li><a href="#">Instagram</a></li>
+          <li><a href="#">LinkedIn</a></li>
+          <li><a href="#">Facebook</a></li>
+        </ul>
+      </div>
+      <div className="copy">
+        <span>© 1776 Brave Little Beast — All rights reserved</span>
+        <span>Pong ✦ a side quest</span>
+      </div>
+    </footer>
+  );
+}
+
+Object.assign(window, {
+  StatusTicker, TopBar, Hero, Pillars, Facets, Work, Marquee, About, Quotes, CTA, Footer, Wordmark
+});
+
+</script>
+<script type="text/babel" data-presets="env,react">
+// app.jsx — root assembly + Tweaks panel
+const { useEffect: useE, useState: useS } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "palette": "ember",
+  "background": "cocoa",
+  "displayFont": "instrument",
+  "headlineMode": "magnetic",
+  "magnetism": 14,
+  "density": "regular",
+  "grain": 0.08,
+  "spotlight": 0.9,
+  "marqueeSpeed": 38
+}/*EDITMODE-END*/;
+
+const PALETTES = {
+  ember:    { accent: "#ff6a3d", name: "Ember" },
+  acid:     { accent: "#c4ff3d", name: "Acid" },
+  cyan:     { accent: "#5eead4", name: "Cyan" },
+  rose:     { accent: "#ff5d8f", name: "Rose" },
+  butter:   { accent: "#ffd166", name: "Butter" },
+  iris:     { accent: "#9b8cff", name: "Iris" },
+};
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const accent = PALETTES[t.palette]?.accent || PALETTES.ember.accent;
+
+  // body class for density / font / bg
+  useE(() => {
+    const cls = document.body.classList;
+    cls.remove("d-compact","d-spacious","d-regular");
+    if (t.density && t.density !== "regular") cls.add("d-" + t.density);
+    cls.remove("f-instrument","f-bricolage","f-mono");
+    cls.add("f-" + t.displayFont);
+    cls.remove("bg-cocoa","bg-inky","bg-jet");
+    cls.add("bg-" + t.background);
+  }, [t.density, t.displayFont, t.background]);
+
+  // CSS vars for accent + grain + spotlight + marquee speed
+  useE(() => {
+    const r = document.documentElement.style;
+    r.setProperty("--accent", accent);
+    r.setProperty("--grain", String(t.grain));
+    r.setProperty("--spot", String(t.spotlight));
+    r.setProperty("--marquee-dur", t.marqueeSpeed + "s");
+  }, [accent, t.grain, t.spotlight, t.marqueeSpeed]);
+
+  // Cursor-driven spotlight position
+  useE(() => {
+    const onMove = (e) => {
+      const r = document.documentElement.style;
+      r.setProperty("--mx", e.clientX + "px");
+      r.setProperty("--my", e.clientY + "px");
+    };
+    window.addEventListener("mousemove", onMove);
+    return () => window.removeEventListener("mousemove", onMove);
+  }, []);
+
+  return (
+    <>
+      <div style={{ position: "sticky", top: 0, zIndex: 60 }}>
+        <div style={{ background: "var(--bg-2)", borderBottom: "1px solid var(--line)", padding: "8px 0" }}>
+          <StatusTicker />
+        </div>
+        <TopBar />
+      </div>
+      <Hero headlineMode={t.headlineMode} magnetism={t.magnetism} />
+      <Marquee />
+      <Pillars />
+      <Facets />
+      <Work />
+      <About />
+      <Quotes />
+      <CTA />
+      <Footer />
+
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Palette" />
+        <TweakColor
+          label="Accent"
+          value={accent}
+          options={Object.values(PALETTES).map(p => p.accent)}
+          onChange={(hex) => {
+            const k = Object.keys(PALETTES).find(k => PALETTES[k].accent === hex) || "ember";
+            setTweak("palette", k);
+          }}
+        />
+        <TweakRadio
+          label="Background"
+          value={t.background}
+          options={["cocoa","inky","jet"]}
+          onChange={(v) => setTweak("background", v)}
+        />
+
+        <TweakSection label="Type" />
+        <TweakRadio
+          label="Display font"
+          value={t.displayFont}
+          options={["instrument","bricolage","mono"]}
+          onChange={(v) => setTweak("displayFont", v)}
+        />
+        <TweakRadio
+          label="Density"
+          value={t.density}
+          options={["compact","regular","spacious"]}
+          onChange={(v) => setTweak("density", v)}
+        />
+
+        <TweakSection label="Hero" />
+        <TweakRadio
+          label="Headline mode"
+          value={t.headlineMode}
+          options={["static","magnetic","loud"]}
+          onChange={(v) => setTweak("headlineMode", v)}
+        />
+        <TweakSlider
+          label="Magnetism"
+          value={t.magnetism}
+          min={0} max={36} step={1} unit="px"
+          onChange={(v) => setTweak("magnetism", v)}
+        />
+
+        <TweakSection label="Atmosphere" />
+        <TweakSlider
+          label="Grain"
+          value={t.grain}
+          min={0} max={0.35} step={0.01}
+          onChange={(v) => setTweak("grain", v)}
+        />
+        <TweakSlider
+          label="Spotlight"
+          value={t.spotlight}
+          min={0} max={1.6} step={0.05}
+          onChange={(v) => setTweak("spotlight", v)}
+        />
+        <TweakSlider
+          label="Marquee speed"
+          value={t.marqueeSpeed}
+          min={12} max={90} step={1} unit="s"
+          onChange={(v) => setTweak("marqueeSpeed", v)}
+        />
+      </TweaksPanel>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+</script>
+</body>
+</html>
